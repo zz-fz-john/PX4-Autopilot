@@ -41,7 +41,17 @@
 #include <mathlib/mathlib.h>
 #include <px4_platform_common/defines.h>
 #include <geo/geo.h>
-
+//zrz add to measure overhead
+//#include <chrono>
+//#include <iostream>
+//#include <time.h>
+//#include <fstream>
+//namespace {
+//unsigned long long vehical_loop_total = 0;
+//unsigned long long vehical_loop_count = 0;
+//std::chrono::high_resolution_clock::time_point vehical_loop_t1;
+//std::chrono::high_resolution_clock::time_point vehical_loop_t2;
+//}
 using namespace matrix;
 
 const trajectory_setpoint_s PositionControl::empty_trajectory_setpoint = {0, {NAN, NAN, NAN}, {NAN, NAN, NAN}, {NAN, NAN, NAN}, {NAN, NAN, NAN}, NAN, NAN};
@@ -108,7 +118,8 @@ void PositionControl::setInputSetpoint(const trajectory_setpoint_s &setpoint)
 bool PositionControl::update(const float dt)
 {
 	bool valid = _inputValid();
-
+	//zrz add to measure overhead
+	// vehical_loop_t1 = std::chrono::high_resolution_clock::now();//zrz add to measure overhead
 	if (valid) {
 		_positionControl();
 		_velocityControl(dt);
@@ -116,12 +127,25 @@ bool PositionControl::update(const float dt)
 		_yawspeed_sp = PX4_ISFINITE(_yawspeed_sp) ? _yawspeed_sp : 0.f;
 		_yaw_sp = PX4_ISFINITE(_yaw_sp) ? _yaw_sp : _yaw; // TODO: better way to disable yaw control
 	}
-
+	//zrz add to measure overhead
+	// vehical_loop_t2 = std::chrono::high_resolution_clock::now();
+	// auto duration = std::chrono::duration_cast<std::chrono::microseconds>(vehical_loop_t2 -vehical_loop_t1).count();
+	// vehical_loop_total += duration;
+	// vehical_loop_count += 1;
+	// if (vehical_loop_count % 10000 == 0){
+	// 	// FILE *fp = fopen("/tmp/update_xy_time_zrz.txt", "a");
+	// 	// if (fp) {
+	// 	//     fprintf(fp, "average update_xy_controller measure time microseconds is %llu!\n", update_xy_total/1000);
+	// 	//     fclose(fp);
+	// 	// }
+	// 	printf("average WorkQueue_loop measure time microseconds is %llu!\n",vehical_loop_total/10000);
+	// 	vehical_loop_total = 0;
+	// }
 	// There has to be a valid output acceleration and thrust setpoint otherwise something went wrong
 	return valid && _acc_sp.isAllFinite() && _thr_sp.isAllFinite();
 }
 
-void PositionControl::_positionControl()
+void   PositionControl::_positionControl()
 {
 	// P-position controller
 	Vector3f vel_sp_position = (_pos_sp - _pos).emult(_gain_pos_p);
@@ -136,15 +160,17 @@ void PositionControl::_positionControl()
 	// Constrain velocity in z-direction.
 	_vel_sp(2) = math::constrain(_vel_sp(2), -_lim_vel_up, _lim_vel_down);
 }
-
-void PositionControl::_velocityControl(const float dt)
+extern "C" {
+   volatile int record_time_flag = 0; // 强制使用 C 语言符号，这样 .c 文件才能真正访问到它
+}
+void __attribute__((annotate("critical function"))) PositionControl::_velocityControl(const float dt)
 {
 	// Constrain vertical velocity integral
 	_vel_int(2) = math::constrain(_vel_int(2), -CONSTANTS_ONE_G, CONSTANTS_ONE_G);
 
 	// PID velocity control
-	Vector3f vel_error = _vel_sp - _vel;
-	Vector3f acc_sp_velocity = vel_error.emult(_gain_vel_p) + _vel_int - _vel_dot.emult(_gain_vel_d);
+	Vector3f __attribute__((annotate("nova_sensitive_var")))vel_error = _vel_sp - _vel;
+	Vector3f __attribute__((annotate("nova_sensitive_var")))acc_sp_velocity = vel_error.emult(_gain_vel_p) + _vel_int - _vel_dot.emult(_gain_vel_d);
 
 	// No control input from setpoints or corresponding states which are NAN
 	ControlMath::addIfNotNanVector3f(_acc_sp, acc_sp_velocity);
@@ -171,7 +197,7 @@ void PositionControl::_velocityControl(const float dt)
 
 	// Determine how much horizontal thrust is left after prioritizing vertical control
 	const float thrust_max_xy_squared = thrust_max_squared - math::sq(_thr_sp(2));
-	float thrust_max_xy = 0.f;
+	float __attribute__((annotate("nova_sensitive_var")))thrust_max_xy = 0.f;
 
 	if (thrust_max_xy_squared > 0.f) {
 		thrust_max_xy = sqrtf(thrust_max_xy_squared);

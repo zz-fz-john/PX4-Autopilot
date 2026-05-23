@@ -202,7 +202,7 @@ if [[ $INSTALL_SIM == "true" ]]; then
 	if [[ "${UBUNTU_RELEASE}" == "18.04" ]]; then
 		java_version=11
 	elif [[ "${UBUNTU_RELEASE}" == "20.04" ]]; then
-		java_version=13
+		java_version=11
 	elif [[ "${UBUNTU_RELEASE}" == "22.04" ]]; then
 		java_version=11
 	else

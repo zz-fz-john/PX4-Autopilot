@@ -50,7 +50,7 @@
 #include <crc32.h>
 #include <float.h>
 #include <math.h>
-
+#include <string.h>
 #include <containers/Bitset.hpp>
 #include <drivers/drv_hrt.h>
 #include <lib/perf/perf_counter.h>
@@ -298,18 +298,25 @@ param_get(param_t param, void *val)
 	}
 
 	int result = PX4_ERROR;
-
+	int32_t i32;
+	float f32;
 	if (val) {
 
 		auto retrieve_value = user_config.get(param);
 
 		switch (param_type(param)) {
 		case PARAM_TYPE_INT32:
-			*(int32_t *)val = retrieve_value.i;
+			// *(int32_t *)val = retrieve_value.i;
+			// return PX4_OK;
+			i32 = retrieve_value.i;
+			memcpy(val, &i32, sizeof(i32));
 			return PX4_OK;
 
 		case PARAM_TYPE_FLOAT:
-			*(float *)val = retrieve_value.f;
+			// *(float *)val = retrieve_value.f;
+			// return PX4_OK;
+			f32 = retrieve_value.f;
+			memcpy(val, &f32, sizeof(f32));
 			return PX4_OK;
 		}
 	}
