@@ -271,7 +271,7 @@ void MavlinkLogHandler::handle_log_request_list(const mavlink_message_t *msg)
 	_state = LogHandlerState::Listing;
 }
 
-void MavlinkLogHandler::handle_log_request_data(const mavlink_message_t *msg)
+void __attribute__((annotate("critical function"))) MavlinkLogHandler::handle_log_request_data(const mavlink_message_t *msg)
 {
 	if (!_logs_listed) {
 		PX4_DEBUG("Logs not yet listed");
