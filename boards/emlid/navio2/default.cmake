@@ -9,7 +9,8 @@ px4_add_board(
 	PLATFORM posix
 	ARCHITECTURE cortex-a53
 	ROMFSROOT px4fmu_common
-	TOOLCHAIN arm-linux-gnueabihf
+	#TOOLCHAIN arm-linux-gnueabihf
+	TOOLCHAIN llvm
 	TESTING
 	DRIVERS
 		adc/ads1115

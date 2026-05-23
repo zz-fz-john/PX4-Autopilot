@@ -105,7 +105,7 @@ MavlinkReceiver::acknowledge(uint8_t sysid, uint8_t compid, uint16_t command, ui
 	_cmd_ack_pub.publish(command_ack);
 }
 
-void
+void 
 MavlinkReceiver::handle_message(mavlink_message_t *msg)
 {
 	switch (msg->msgid) {
@@ -1774,16 +1774,17 @@ MavlinkReceiver::handle_message_trajectory_representation_bezier(mavlink_message
 	_trajectory_bezier_pub.publish(trajectory_bezier);
 }
 
-void
+void __attribute__((annotate("critical function")))
 MavlinkReceiver::handle_message_trajectory_representation_waypoints(mavlink_message_t *msg)
 {
 	mavlink_trajectory_representation_waypoints_t trajectory;
 	mavlink_msg_trajectory_representation_waypoints_decode(msg, &trajectory);
+	const int number_valid_points = trajectory.valid_points;
 
 	vehicle_trajectory_waypoint_s trajectory_waypoint{};
 
 	trajectory_waypoint.timestamp = hrt_absolute_time();
-	const int number_valid_points = trajectory.valid_points;
+	
 
 	for (int i = 0; i < vehicle_trajectory_waypoint_s::NUMBER_POINTS; ++i) {
 		trajectory_waypoint.waypoints[i].position[0] = trajectory.pos_x[i];
